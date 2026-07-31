@@ -1,0 +1,35 @@
+LangChain RAG Application
+
+This document is a sample for testing the RAG (Retrieval-Augmented Generation) pipeline.
+
+What is LangChain?
+LangChain is a framework for building applications powered by large language models (LLMs).
+It provides tools for chaining components like document loaders, text splitters, embeddings,
+vector stores, and LLMs into coherent pipelines.
+
+What is RAG?
+Retrieval-Augmented Generation (RAG) is an AI architecture that combines information retrieval
+with language generation. Instead of relying solely on the LLM's training data, RAG first retrieves
+relevant documents from a knowledge base, then uses those documents as context for the LLM to
+generate accurate, grounded answers.
+
+What is Pinecone?
+Pinecone is a managed vector database optimised for storing and querying high-dimensional vectors
+(embeddings). It supports fast approximate nearest-neighbor search, metadata filtering, and
+scales to billions of vectors.
+
+What is Groq?
+Groq is an AI inference platform that offers ultra-fast LLM inference using custom silicon (LPU).
+The llama-3.3-70b-versatile model is a powerful open-source model available through the Groq API.
+
+What are OpenAI Embeddings?
+OpenAI provides embedding models that convert text into dense numerical vectors.
+The text-embedding-3-small model produces 1536-dimensional vectors and is optimised
+for retrieval tasks with high accuracy at low cost.
+
+Architecture Overview
+1. Document Ingestion: PDFs and text files are loaded, split into chunks, and stored in Pinecone.
+2. Query Processing: User questions are embedded and matched against stored vectors.
+3. Context Formation: Top-k matching chunks are formatted as context for the LLM.
+4. Answer Generation: Groq LLM generates a grounded answer from the context only.
+5. Source Citation: The response includes source file names and page numbers.

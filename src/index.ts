@@ -1,0 +1,121 @@
+import express, { Application, Request, Response, NextFunction } from "express";
+import cors from "cors";
+import morgan from "morgan";
+import { env } from "./config/env";
+import { chatRouter } from "./routes/chat";
+import { documentRouter } from "./routes/documentRoutes";
+import { apiKeyAuth } from "./middleware/auth";
+
+// ---------------------------------------------------------------------------
+// App initialisation
+// ---------------------------------------------------------------------------
+
+const app: Application = express();
+
+// ---------------------------------------------------------------------------
+// Middleware
+// ---------------------------------------------------------------------------
+
+// Cross-Origin Resource Sharing
+app.use(cors());
+
+// Parse JSON request bodies
+app.use(express.json({ limit: "1mb" }));
+
+// HTTP request logging
+app.use(morgan("combined"));
+
+// API Key Authentication middleware (enforced if API_KEY is set in .env)
+app.use(apiKeyAuth);
+
+// ---------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------
+
+/**
+ * GET /health
+ */
+app.get("/health", (_req: Request, res: Response) => {
+  res.status(200).json({
+    status: "ok",
+    timestamp: new Date().toISOString(),
+    service: "rag-api",
+  });
+});
+
+// Main API routes
+app.use("/", chatRouter);
+app.use("/", documentRouter);
+
+// ---------------------------------------------------------------------------
+// 404 Handler
+// ---------------------------------------------------------------------------
+
+app.use((_req: Request, res: Response) => {
+  res.status(404).json({
+    error: "Not Found",
+    message: "The requested endpoint does not exist.",
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Global Error Handler
+// ---------------------------------------------------------------------------
+
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error("[Error]", err);
+
+  const statusCode =
+    err instanceof Error && "status" in err
+      ? (err as Error & { status: number }).status
+      : 500;
+
+  const message =
+    err instanceof Error
+      ? err.message
+      : "An unexpected error occurred. Please try again.";
+
+  res.status(statusCode).json({
+    error: statusCode === 500 ? "Internal Server Error" : "Error",
+    message,
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Server startup
+// ---------------------------------------------------------------------------
+
+const PORT = env.PORT;
+
+const server = app.listen(PORT, () => {
+  console.log(`
+╔═══════════════════════════════════════════════════════════╗
+║             RAG API Server  (TypeScript)                  ║
+╠═══════════════════════════════════════════════════════════╣
+║  Status  : Running                                        ║
+║  Port    : ${String(PORT).padEnd(46)} ║
+╠═══════════════════════════════════════════════════════════╣
+║  Endpoints:                                               ║
+║  POST   /ingest              - Ingest documents           ║
+║  POST   /chat                - Ask a question (w/ history)║
+║  DELETE /documents/:filename - Delete document vectors    ║
+║  GET    /health              - Health check               ║
+╚═══════════════════════════════════════════════════════════╝
+  `);
+});
+
+process.on("SIGTERM", () => {
+  console.log("[Server] SIGTERM received. Shutting down gracefully...");
+  server.close(() => {
+    process.exit(0);
+  });
+});
+
+process.on("SIGINT", () => {
+  console.log("[Server] SIGINT received. Shutting down gracefully...");
+  server.close(() => {
+    process.exit(0);
+  });
+});
+
+export default app;
