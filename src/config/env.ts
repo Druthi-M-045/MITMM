@@ -5,13 +5,13 @@ import { z } from "zod";
 dotenv.config();
 
 /**
- * Zod schema for all required environment variables.
+ * Zod schema for required environment variables.
  * Validation runs at startup to fail fast with clear error messages.
  */
 const envSchema = z.object({
   OPENAI_API_KEY: z
     .string()
-    .min(1, "OPENAI_API_KEY is required"),
+    .optional(),
   GROQ_API_KEY: z
     .string()
     .min(1, "GROQ_API_KEY is required"),
@@ -33,7 +33,6 @@ const envSchema = z.object({
 
 /**
  * Parsed and validated environment configuration.
- * Throws at startup if any required variable is missing.
  */
 function validateEnv() {
   const result = envSchema.safeParse(process.env);

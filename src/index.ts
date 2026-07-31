@@ -41,16 +41,15 @@ app.use(apiKeyAuth);
  * GET /health
  */
 app.get("/health", (_req: Request, res: Response) => {
-  const hasOpenAI = Boolean(env.OPENAI_API_KEY && !env.OPENAI_API_KEY.includes("..."));
   const hasGroq = Boolean(env.GROQ_API_KEY && !env.GROQ_API_KEY.includes("..."));
   const hasPinecone = Boolean(env.PINECONE_API_KEY && !env.PINECONE_API_KEY.includes("..."));
 
   res.status(200).json({
-    status: hasOpenAI && hasGroq && hasPinecone ? "ok" : "needs_configuration",
+    status: hasGroq && hasPinecone ? "ok" : "needs_configuration",
     timestamp: new Date().toISOString(),
     service: "rag-api",
+    embeddingModel: "HuggingFace Xenova/all-MiniLM-L6-v2 (384d, Local)",
     keysConfigured: {
-      openai: hasOpenAI,
       groq: hasGroq,
       pinecone: hasPinecone,
     },
@@ -89,9 +88,9 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
       ? err.message
       : "An unexpected error occurred. Please try again.";
 
-  // User-friendly error message for invalid API keys
+  // User-friendly error message for API keys
   if (message.includes("Incorrect API key provided") || message.includes("invalid_api_key") || message.includes("401")) {
-    message = "Authentication Failed: Please add your real OPENAI_API_KEY, GROQ_API_KEY, and PINECONE_API_KEY to the .env file in your project folder.";
+    message = "Authentication Failed: Please add your real GROQ_API_KEY and PINECONE_API_KEY to the .env file in your project folder.";
   }
 
   res.status(statusCode).json({
@@ -112,6 +111,7 @@ const server = app.listen(PORT, () => {
 ║          RAG Intelligence Studio (TypeScript)             ║
 ╠═══════════════════════════════════════════════════════════╣
 ║  Status  : Running                                        ║
+║  Embeddings: Hugging Face (all-MiniLM-L6-v2, Local)       ║
 ║  Web UI  : http://localhost:${String(PORT).padEnd(29)} ║
 ╠═══════════════════════════════════════════════════════════╣
 ║  Endpoints:                                               ║

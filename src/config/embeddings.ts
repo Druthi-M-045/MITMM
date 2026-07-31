@@ -1,17 +1,13 @@
-import { OpenAIEmbeddings } from "@langchain/openai";
-import { env } from "./env";
+import { HuggingFaceTransformersEmbeddings } from "@langchain/community/embeddings/hf_transformers";
 
 /**
- * OpenAI text-embedding-3-small embeddings.
+ * Open-source Hugging Face text embeddings running locally in Node.js.
  *
- * Produces 1536-dimensional vectors.
- * Ensure your Pinecone index is configured with the same dimensionality.
+ * Uses Xenova/all-MiniLM-L6-v2 model (384 dimensions).
+ * 100% free, fast, and lightweight — requires NO OpenAI API key!
+ *
+ * IMPORTANT: Ensure your Pinecone index is configured with 384 dimensions and cosine metric.
  */
-export const embeddings = new OpenAIEmbeddings({
-  openAIApiKey: env.OPENAI_API_KEY,
-  modelName: "text-embedding-3-small",
-  // Batch size for embedding generation (default 512 is fine for most cases)
-  batchSize: 512,
-  // Strip newlines for cleaner embedding input
-  stripNewLines: true,
+export const embeddings = new HuggingFaceTransformersEmbeddings({
+  model: "Xenova/all-MiniLM-L6-v2",
 });
