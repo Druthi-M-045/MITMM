@@ -1,6 +1,7 @@
 import express, { Application, Request, Response, NextFunction } from "express";
 import cors from "cors";
 import morgan from "morgan";
+import path from "path";
 import { env } from "./config/env";
 import { chatRouter } from "./routes/chat";
 import { documentRouter } from "./routes/documentRoutes";
@@ -24,6 +25,10 @@ app.use(express.json({ limit: "1mb" }));
 
 // HTTP request logging
 app.use(morgan("combined"));
+
+// Serve static frontend files (Web UI Interface)
+const publicPath = path.join(__dirname, "../public");
+app.use(express.static(publicPath));
 
 // API Key Authentication middleware (enforced if API_KEY is set in .env)
 app.use(apiKeyAuth);
@@ -90,10 +95,10 @@ const PORT = env.PORT;
 const server = app.listen(PORT, () => {
   console.log(`
 ╔═══════════════════════════════════════════════════════════╗
-║             RAG API Server  (TypeScript)                  ║
+║          RAG Intelligence Studio (TypeScript)             ║
 ╠═══════════════════════════════════════════════════════════╣
 ║  Status  : Running                                        ║
-║  Port    : ${String(PORT).padEnd(46)} ║
+║  Web UI  : http://localhost:${String(PORT).padEnd(29)} ║
 ╠═══════════════════════════════════════════════════════════╣
 ║  Endpoints:                                               ║
 ║  POST   /ingest              - Ingest documents           ║
