@@ -18,6 +18,57 @@ document.addEventListener("DOMContentLoaded", () => {
   /** State: Multi-turn chat history array [{ role: 'user'|'assistant', content: string }] */
   let chatHistory = [];
 
+  // Check Health & API Keys configuration on load
+  checkApiHealth();
+
+  async function checkApiHealth() {
+    try {
+      const res = await fetch("/health");
+      const data = await res.json();
+
+      if (data.status === "needs_configuration") {
+        const missing = [];
+        if (!data.keysConfigured?.openai) missing.push("OPENAI_API_KEY");
+        if (!data.keysConfigured?.groq) missing.push("GROQ_API_KEY");
+        if (!data.keysConfigured?.pinecone) missing.push("PINECONE_API_KEY");
+
+        showWarningBanner(
+          `⚠️ <strong>API Keys Required:</strong> Please open your <code>.env</code> file in the project folder and replace placeholder keys with your real keys: <code>${missing.join(", ")}</code>`
+        );
+      }
+    } catch (e) {
+      console.warn("Could not check health endpoint", e);
+    }
+  }
+
+  function showWarningBanner(htmlMessage) {
+    const existing = document.getElementById("api-key-warning-banner");
+    if (existing) return;
+
+    const banner = document.createElement("div");
+    banner.id = "api-key-warning-banner";
+    banner.style.cssText = `
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+      padding: 12px 20px;
+      font-size: 13px;
+      line-height: 1.5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(10px);
+    `;
+    banner.innerHTML = `
+      <div>${htmlMessage}</div>
+      <button onclick="this.parentElement.remove()" style="background:none; border:none; color:#fca5a5; cursor:pointer; font-size:16px;">✕</button>
+    `;
+
+    const chatWorkspace = document.querySelector(".chat-workspace");
+    const chatHeader = document.querySelector(".chat-header");
+    chatWorkspace.insertBefore(banner, chatHeader.nextSibling);
+  }
+
   // Auto-resize input textarea
   userInput.addEventListener("input", () => {
     userInput.style.height = "auto";
@@ -79,7 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       typingElement.remove();
       appendAssistantMessage(
-        `⚠️ **Error**: ${error.message || "An unexpected error occurred."}`,
+        `⚠️ **Configuration Error**: ${error.message || "An unexpected error occurred."}`,
         []
       );
       showToast(error.message, "error");
@@ -245,7 +296,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function formatMarkdown(text) {
-    // Simple regex markdown formatting for bold, inline code, and linebreaks
     let formatted = escapeHtml(text);
     formatted = formatted.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
     formatted = formatted.replace(/`(.*?)`/g, "<code>$1</code>");
