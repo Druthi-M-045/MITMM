@@ -29,11 +29,57 @@ export interface IngestResult {
 }
 
 /**
+ * Processes and ingests a single file into Pinecone.
+ *
+ * @param filePath - Path to the file on disk
+ */
+export async function ingestSingleFile(filePath: string): Promise<IngestResult> {
+  const resolvedPath = path.resolve(filePath);
+
+  if (!fs.existsSync(resolvedPath)) {
+    throw new Error(`File not found: ${resolvedPath}`);
+  }
+
+  const filename = path.basename(resolvedPath);
+  const ext = path.extname(resolvedPath).toLowerCase();
+  const loader = SUPPORTED_EXTENSIONS[ext];
+
+  if (!loader) {
+    throw new Error(`Unsupported file format '${ext}'. Supported formats: .pdf, .txt`);
+  }
+
+  console.log(`[IngestSingle] Loading and chunking: ${filename}`);
+
+  const docs = await loader(resolvedPath);
+  const chunks = await splitDocuments(docs);
+
+  if (chunks.length === 0) {
+    throw new Error(`No text content found in file ${filename}`);
+  }
+
+  const chunkIds = chunks.map((doc) => doc.metadata.chunkId as string);
+
+  console.log(`[IngestSingle] Upserting ${chunks.length} chunks into Pinecone for ${filename}...`);
+
+  const pineconeIndex = getPineconeIndex();
+  const vectorStore = await PineconeStore.fromExistingIndex(embeddings, {
+    pineconeIndex,
+  });
+
+  await vectorStore.addDocuments(chunks, { ids: chunkIds });
+
+  console.log(`[IngestSingle] Successfully ingested ${filename} (${chunks.length} chunks).`);
+
+  return {
+    filesProcessed: 1,
+    chunksIngested: chunks.length,
+    fileDetails: [{ filename, chunks: chunks.length, status: "success" }],
+  };
+}
+
+/**
  * Scans a directory for supported files, splits them into chunks,
  * generates embeddings, and upserts vectors into Pinecone.
- *
- * Uses chunkId (UUID v4) as the Pinecone vector ID for idempotent upserts —
- * re-ingesting the same file always produces the same IDs, preventing duplicates.
  *
  * @param directory - Path to the directory containing documents
  * @returns Summary of the ingestion result
@@ -41,12 +87,10 @@ export interface IngestResult {
 export async function ingestDocuments(directory: string): Promise<IngestResult> {
   const resolvedDir = path.resolve(directory);
 
-  // Validate directory exists
   if (!fs.existsSync(resolvedDir) || !fs.statSync(resolvedDir).isDirectory()) {
     throw new Error(`Directory not found: ${resolvedDir}`);
   }
 
-  // Discover all supported files in the directory (non-recursive)
   const files = fs
     .readdirSync(resolvedDir)
     .map((file) => path.join(resolvedDir, file))
@@ -66,7 +110,6 @@ export async function ingestDocuments(directory: string): Promise<IngestResult> 
   const allChunks: Document[] = [];
   const fileDetails: IngestResult["fileDetails"] = [];
 
-  // Load and split each file individually to isolate errors per file
   for (const filePath of files) {
     const filename = path.basename(filePath);
     const ext = path.extname(filePath).toLowerCase();
@@ -90,19 +133,15 @@ export async function ingestDocuments(directory: string): Promise<IngestResult> 
     throw new Error("No chunks were generated from the provided documents.");
   }
 
-  // Collect chunk IDs for idempotent upserts
   const chunkIds = allChunks.map((doc) => doc.metadata.chunkId as string);
 
   console.log(`[Ingest] Upserting ${allChunks.length} chunks into Pinecone...`);
 
   const pineconeIndex = getPineconeIndex();
-
-  // Connect to the existing Pinecone index
   const vectorStore = await PineconeStore.fromExistingIndex(embeddings, {
     pineconeIndex,
   });
 
-  // addDocuments accepts an options object with { ids } for named vector IDs
   await vectorStore.addDocuments(allChunks, { ids: chunkIds });
 
   console.log(`[Ingest] Successfully ingested ${allChunks.length} chunks.`);

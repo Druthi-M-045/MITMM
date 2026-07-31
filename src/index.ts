@@ -5,6 +5,7 @@ import path from "path";
 import { env } from "./config/env";
 import { chatRouter } from "./routes/chat";
 import { documentRouter } from "./routes/documentRoutes";
+import { uploadRouter } from "./routes/upload";
 import { apiKeyAuth } from "./middleware/auth";
 
 // ---------------------------------------------------------------------------
@@ -59,6 +60,7 @@ app.get("/health", (_req: Request, res: Response) => {
 // Main API routes
 app.use("/", chatRouter);
 app.use("/", documentRouter);
+app.use("/", uploadRouter);
 
 // ---------------------------------------------------------------------------
 // 404 Handler
@@ -88,13 +90,12 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
       ? err.message
       : "An unexpected error occurred. Please try again.";
 
-  // User-friendly error message for API keys
   if (message.includes("Incorrect API key provided") || message.includes("invalid_api_key") || message.includes("401")) {
     message = "Authentication Failed: Please add your real GROQ_API_KEY and PINECONE_API_KEY to the .env file in your project folder.";
   }
 
   res.status(statusCode).json({
-    error: statusCode === 500 ? "Internal Server Error" : "Authentication Error",
+    error: statusCode === 500 ? "Internal Server Error" : "Error",
     message,
   });
 });
@@ -115,7 +116,8 @@ const server = app.listen(PORT, () => {
 ║  Web UI  : http://localhost:${String(PORT).padEnd(29)} ║
 ╠═══════════════════════════════════════════════════════════╣
 ║  Endpoints:                                               ║
-║  POST   /ingest              - Ingest documents           ║
+║  POST   /upload              - Upload & ingest file       ║
+║  POST   /ingest              - Ingest directory           ║
 ║  POST   /chat                - Ask a question (w/ history)║
 ║  DELETE /documents/:filename - Delete document vectors    ║
 ║  GET    /health              - Health check               ║

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RAG Intelligence Studio â€” Groq & LangChain Chatbot</title>
+  <title>RAG Intelligence Studio — Groq & LangChain Chatbot</title>
   
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,18 +30,31 @@
         </div>
       </div>
 
-      <!-- Ingestion Panel -->
+      <!-- File Upload Panel (Direct File Picker) -->
       <div class="sidebar-section">
-        <h3 class="section-title"><i class="ri-folder-add-line"></i> Document Ingestion</h3>
+        <h3 class="section-title"><i class="ri-file-upload-line"></i> Upload Document</h3>
         <div class="ingest-card">
-          <label for="dir-input" class="input-label">Directory Path</label>
+          <label class="input-label">Select File (.pdf, .txt)</label>
+          <input type="file" id="file-upload-input" accept=".pdf,.txt" style="display: none;">
+          <button id="trigger-file-select" class="btn btn-primary w-full">
+            <i class="ri-upload-2-line"></i> Select & Ingest File
+          </button>
+          <div id="file-selected-name" class="file-name-badge" style="display: none;"></div>
+          <p class="input-help">File will be automatically uploaded, split into chunks, and stored in Pinecone.</p>
+        </div>
+      </div>
+
+      <!-- Directory Ingestion Panel -->
+      <div class="sidebar-section">
+        <h3 class="section-title"><i class="ri-folder-add-line"></i> Directory Ingestion</h3>
+        <div class="ingest-card">
+          <label for="dir-input" class="input-label">Server Directory Path</label>
           <div class="input-group">
             <input type="text" id="dir-input" value="./documents" placeholder="./documents">
-            <button id="ingest-btn" class="btn btn-primary">
-              <i class="ri-upload-cloud-2-line"></i> Ingest
+            <button id="ingest-btn" class="btn btn-ghost">
+              <i class="ri-folder-upload-line"></i> Ingest
             </button>
           </div>
-          <p class="input-help">Supports .pdf & .txt files with per-page chunk metadata.</p>
         </div>
       </div>
 
@@ -61,7 +74,7 @@
             <span class="tech-dot active"></span>
             <div class="tech-info">
               <span class="tech-name">Embeddings</span>
-              <span class="tech-val">Hugging Face all-MiniLM-L6-v2 (Local 384d)</span>
+              <span class="tech-val">Hugging Face (Local 384d)</span>
             </div>
           </div>
 
@@ -69,7 +82,7 @@
             <span class="tech-dot active"></span>
             <div class="tech-info">
               <span class="tech-name">Vector Store</span>
-              <span class="tech-val">Pinecone Index (1536d)</span>
+              <span class="tech-val">Pinecone Index (384d)</span>
             </div>
           </div>
         </div>
@@ -104,7 +117,7 @@
           <span class="pulse-indicator"></span>
           <div>
             <h2>RAG Assistant</h2>
-            <p>Grounding enabled â€” Answers strictly from retrieved documents</p>
+            <p>Grounding enabled — Answers strictly from retrieved documents</p>
           </div>
         </div>
         <div class="header-actions">
@@ -125,7 +138,7 @@
           <div class="message-content">
             <div class="message-bubble">
               <p>Hello! I am your <strong>Retrieval-Augmented AI Assistant</strong>.</p>
-              <p>Ask me any question about your ingested documents (.pdf or .txt). I will answer strictly based on retrieved context and provide source page citations.</p>
+              <p>Upload a file using the sidebar button or ask any question about your ingested documents (.pdf or .txt). I will answer strictly based on retrieved context and provide source page citations.</p>
             </div>
             
             <div class="quick-prompts">
@@ -160,7 +173,7 @@
           </div>
         </form>
         <div class="footer-caption">
-          Powered by TypeScript, LangChain LCEL, OpenAI Embeddings & Groq API
+          Powered by TypeScript, LangChain LCEL, HuggingFace Embeddings & Groq API
         </div>
       </footer>
 
